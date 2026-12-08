@@ -13,7 +13,7 @@ cd ../frontend
 npm install
 ```
 
-Copy nothing to get started. The database file is `data/habits.db`. Set `HABIT_DB_PATH` to move it, and `HABIT_TZ` (an IANA name such as `Asia/Kolkata`) for the default timezone.
+The root `.env` file selects the database used by both the app and demo seeder. It starts with `HABIT_DB_PATH=./data/habits.db`. Change that path to switch databases, then restart the app. `.env` is local and ignored by Git; if it is missing, copy `.env.example` to `.env`. You can also set `HABIT_TZ` there (an IANA name such as `Asia/Kolkata`); it defaults to UTC.
 
 ## Develop
 
@@ -29,17 +29,17 @@ Open a habit from Today or Habits to see Overview, Calendar, Patterns, Trends, a
 
 ## Demo data
 
-Use a separate SQLite path so demo habits never mix with personal data. For example, in PowerShell from the project root:
+Demo data is synthetic and generated locally by `backend/scripts/seed_demo.py`; it is not downloaded. To switch to it, change the database path in `.env` to `HABIT_DB_PATH=./data/demo.db`, then seed that database from PowerShell at the project root:
 
 ```powershell
-$env:HABIT_DB_PATH = Join-Path $env:TEMP ("habit-demo-" + [guid]::NewGuid() + ".db")
 Push-Location backend
 uv run --locked python scripts/seed_demo.py
 Pop-Location
-npm.cmd run dev
 ```
 
-`make seed` is equivalent to running the seeder directly. It refuses a nonempty tracker. `make seed-reset` replaces habits and entries in the selected database; use it only for disposable demo data.
+Then restart the app. To switch back to your personal data, set `.env` to `HABIT_DB_PATH=./data/habits.db` and restart. The seeder refuses to seed a database that already contains habits. `make seed-reset` replaces habits and entries in the selected database; use it only for disposable demo data.
+
+Personal data comes from habits and entries you create in the app, or from a JSON backup you restore in Settings. It is stored in whichever SQLite file `.env` selects. Keep the personal and demo paths different so their data stays separate.
 
 ## Run the production build locally
 

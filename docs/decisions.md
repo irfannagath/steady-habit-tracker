@@ -26,6 +26,7 @@ Small choices made while building (phases 0–5):
 - `PUT /habits/reorder` requires every habit id exactly once.
 - The app runs Alembic upgrade on startup. `tzdata` is a dependency because Windows Python has no IANA database.
 - `make seed` loads the demo only into an empty database. `make seed-reset` deletes habits and entries first.
+- Root `.env` is loaded by backend settings for both the app and demo seeder. `HABIT_DB_PATH` selects the active SQLite file; `.env.example` documents the default personal path.
 - Period comparison (Trends tab) lines up the previous week or month to the same number of elapsed days and includes today on both sides. Days before `tracking_start` are dropped.
 - Habit reorder in the UI is up/down buttons. The colorblind palette and the light/dark theme live in `localStorage` until the Phase 6 settings page exists.
 - Weekday numbers in the API are Monday = 0 through Sunday = 6. Monday week-start buckets are labelled as ISO weeks; Sunday week-start buckets are labelled by their Sunday date.
