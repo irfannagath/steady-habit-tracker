@@ -1,0 +1,7 @@
+{
+  "name": "habit-tracker",
+  "private": true,
+  "scripts": {
+    "dev": "python scripts/dev.py"
+  }
+}
