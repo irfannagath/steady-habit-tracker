@@ -84,7 +84,7 @@ export function EntryLog({ habit, day, today, zone, revision, onChange }: {
     </form>}
     <DataState result={result}>{data => <>
       {data.items.length ? <ul className="ledger">{data.items.map(item => <li className="entry-row" key={item.id}>
-        <span><strong>{day ? hourLabel(item.local_minute) : dayLabel(item.local_date) + ' · ' + hourLabel(item.local_minute)}</strong> · {item.quantity}{item.note && <small>{item.note}</small>}</span>
+        <span><strong>{day ? hourLabel(item.local_minute) : dayLabel(item.local_date) + ' · ' + hourLabel(item.local_minute)}</strong>{habit.mode === 'multiple' && ' · ' + item.quantity}{item.note && <small>{item.note}</small>}</span>
         <div className="row-actions">
           <button disabled={busy || !!editor} onClick={() => setEditor(item)}>Edit</button>
           <button className="danger" disabled={busy || !!editor} onClick={() => {

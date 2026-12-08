@@ -35,6 +35,8 @@ export const dayLabel = (day: string) => new Date(day + 'T00:00:00Z').toLocaleDa
 export const hourLabel = (minute: number) => String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
 export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
+export const checkInLabel = (count: number) => count > 0 ? 'Logged' : 'Unlogged'
+
 export function heatLevel(count: number) {
   return Math.min(4, count)
 }

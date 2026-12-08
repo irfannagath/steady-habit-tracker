@@ -34,6 +34,7 @@ h2 { font: 500 1.7rem/1.12 var(--display); letter-spacing: -.025em; }
 .habit-mark[data-polarity='negative'] { background: var(--tint); color: var(--accent); }
 .habit-copy h3 { font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
 .habit-copy p { margin-top: 5px; font-size: .8rem; color: var(--muted); }
+.habit-row > button:last-child { grid-column: -2; }
 .habit-count { text-align: right; font-variant-numeric: tabular-nums; }
 .habit-count strong { display: block; font-size: 1.3rem; line-height: 1.05; }
 .habit-count span { color: var(--muted); font-size: .72rem; }

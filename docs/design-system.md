@@ -17,7 +17,7 @@ Use Fraunces at weight 500 for page and section headings and the system sans for
 
 ## Layout and controls
 
-- Keep the log action easy to find on each Today row. Use a check-in toggle for once-daily habits and a +1 action for multiple-entry habits. Keep explicit goal or limit text next to the count.
+- Keep the log action easy to find on each Today row. Use a check-in toggle for once-daily habits and a +1 action for multiple-entry habits. Show today's count only for multiple-entry habits. Once-daily calendars show logged and unlogged days, and their overview emphasizes streaks and success rates.
 - The current desktop shell pairs a navigation rail and ruled habit list with a compact activity panel. In [App.css](../frontend/src/App.css), the panel stacks after the list at 880 px and navigation becomes a sticky top bar at 600 px.
 - Use a 44 px target for primary controls and visible keyboard focus. Name icon-only actions, preserve the skip link and active navigation state, and announce logging and undo feedback. Respect reduced-motion preferences.
 - Use native control semantics and the existing styles for current UI. Follow [the planned UI stack](../plan.md#2-tech-stack-decided) for extensions and map component styles to these tokens.

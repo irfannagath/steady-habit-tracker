@@ -197,7 +197,7 @@ export default function App() {
                   <li className="habit-row" key={card.habit.id}>
                     <span className="habit-mark" data-polarity={card.habit.polarity}><Icon name={card.habit.polarity === 'positive' ? 'build' : 'reduce'} /></span>
                     <div className="habit-copy"><h3><a href={'#habits/' + card.habit.id}>{card.habit.name}</a></h3><p>{card.habit.polarity === 'positive' ? 'Goal' : 'Limit'} {card.target} · {card.current_streak}-day streak</p></div>
-                    <div className="habit-count"><strong>{card.today_count}</strong><span>today</span></div>
+                    {card.habit.mode === 'multiple' && <div className="habit-count"><strong>{card.today_count}</strong><span>today</span></div>}
                     <button type="button" className="log" disabled={pending}
                       aria-pressed={card.habit.mode === 'once' ? card.today_count > 0 : undefined}
                       aria-label={card.habit.mode === 'once' ? 'Check in: ' + card.habit.name : 'Log one: ' + card.habit.name}

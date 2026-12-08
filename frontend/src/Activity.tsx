@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from 'react'
 import { api, type Habit } from './api'
 
+import { checkInLabel } from './insightData'
+
 type Day = { date: string; count: number }
 type EntryPage = { items: { local_date: string; quantity: number }[]; total: number }
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -18,7 +20,10 @@ export function Activity({ habits, date, revision }: { habits: Habit[]; date: st
   const [selected, setSelected] = useState<number>()
   const [inspection, setInspection] = useState<string>()
   const [result, setResult] = useState<{ key: string; days: Day[] | null }>()
-  const id = habits.find(habit => habit.id === selected)?.id ?? habits[0]?.id
+  const habit = habits.find(habit => habit.id === selected) ?? habits[0]
+  const id = habit?.id
+  const once = habit?.mode === 'once'
+  const dayStatus = (count: number) => once ? checkInLabel(count) : count + ' logged'
   const key = [id, date, revision].join(':')
 
   useEffect(() => {
@@ -71,26 +76,26 @@ export function Activity({ habits, date, revision }: { habits: Habit[]; date: st
         </select>
         <div className="activity-body" aria-busy={days === undefined}>
           {days === undefined ? <p role="status">Loading activity…</p> : days === null ? <p role="status">Activity could not load. Use Refresh to try again.</p> : <>
-            <div className="plot-heading"><h3>Last 7 days</h3><span>{recent.reduce((sum, day) => sum + day.count, 0)} logged</span></div>
+            {!once && <><div className="plot-heading"><h3>Last 7 days</h3><span>{recent.reduce((sum, day) => sum + day.count, 0)} logged</span></div>
             <ol className="plot" aria-label="Daily counts over the last seven days">
               {recent.map(day => <li key={day.date} className={day.date === date ? 'current' : ''}>
                 <span className="sr-only">{dateLabel.format(new Date(day.date))}, {day.count} logged</span>
                 <span className="bar-track" aria-hidden="true"><span className="bar-number">{day.count}</span><span className="bar" style={{ height: day.count / peak * 66 + 'px' }} /></span>
                 <span aria-hidden="true">{weekdays[(new Date(day.date).getUTCDay() + 6) % 7].slice(0, 1)}</span>
               </li>)}
-            </ol>
+            </ol></>}
             <div className="calendar-heading"><h3>Calendar</h3><span>{dateLabel.format(new Date(days[0].date))} – {dateLabel.format(new Date(date))}</span></div>
             <div className="calendar">
               {weekdays.map(day => <span className="day-name" key={day} aria-hidden="true">{day.slice(0, 1)}</span>)}
               {Array.from({ length: start }, (_, index) => <span key={index} aria-hidden="true" />)}
               {days.map(day => <button type="button" className="day" key={day.date} data-level={Math.min(day.count, 4)}
                 aria-current={day.date === date ? 'date' : undefined} aria-pressed={day.date === (inspection ?? date)}
-                aria-label={dateLabel.format(new Date(day.date)) + ', ' + day.count + ' logged'}
+                aria-label={dateLabel.format(new Date(day.date)) + ', ' + dayStatus(day.count)}
                 onClick={() => setInspection(day.date)}><span aria-hidden="true">{new Date(day.date).getUTCDate()}</span></button>)}
             </div>
             <div className="calendar-footer">
-              <span aria-live="polite">{inspected && dateLabel.format(new Date(inspected.date)) + ' · ' + inspected.count + ' logged'}</span>
-              <span className="legend" aria-label="Color scale: zero to four or more logged">0 {[0, 1, 2, 3, 4].map(level => <i key={level} data-level={level} />)} 4+</span>
+              <span aria-live="polite">{inspected && dateLabel.format(new Date(inspected.date)) + ' · ' + dayStatus(inspected.count)}</span>
+              {once ? <span className="legend"><i data-level={0} /> Unlogged <i data-level={1} /> Logged</span> : <span className="legend" aria-label="Color scale: zero to four or more logged">0 {[0, 1, 2, 3, 4].map(level => <i key={level} data-level={level} />)} 4+</span>}
             </div>
           </>}
         </div>

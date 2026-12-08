@@ -50,38 +50,47 @@ function Plot({ title, data, bars, line, average, headings, rows }: {
   </section>
 }
 
-function Overview({ base, query, revision }: StatsProps) {
-  const summaries = useData<Summary>(base + '/summary?' + query, revision)
+function CountCharts({ base, query, revision, average }: StatsProps & { average?: number | null }) {
   const days = useData<Daily>(base + '/daily?' + query, revision)
   const weeks = useData<Buckets>(base + '/weekly?' + query, revision)
+  return <>
+    <DataState result={days}>{({ points }) => <Plot title="Daily counts and 7-day moving average" bars="Count" line="7-day average"
+      data={points.map(point => ({ label: point.date, Count: point.count, '7-day average': point.moving_avg }))}
+      headings={['Date', 'Count', '7-day average']} rows={points.map(point => [dayLabel(point.date), point.count, number(point.moving_avg)])} />}</DataState>
+    <DataState result={weeks}>{({ buckets }) => <Plot title="Average per day by week" line="Daily average" average={average}
+      data={buckets.map(bucket => ({ label: bucket.label, 'Daily average': bucket.avg_per_day }))}
+      headings={['Week', 'Completed days', 'Daily average']} rows={buckets.map(bucket => [bucket.label, bucket.days_counted, number(bucket.avg_per_day)])} />}</DataState>
+  </>
+}
+
+function Overview({ base, query, revision, once }: StatsProps & { once: boolean }) {
+  const summaries = useData<Summary>(base + '/summary?' + query, revision)
   return <>
     <DataState result={summaries}>{summary => <section className="insight-section">
       <h2>At a glance</h2>
       <p className="chart-note">{summary.days_counted ? 'Averages and success rates exclude today.' : 'No completed days in this range yet.'}</p>
       <Metrics items={[
-        ['Total · completed days', number(summary.total)], ['Average per day', number(summary.avg_per_day)],
+        ...(once ? [['Days logged (excluding today)', number(summary.total)]] : [
+          ['Total · completed days', number(summary.total)], ['Average per day', number(summary.avg_per_day)],
         ['Average per week', number(summary.avg_per_week)], ['Average per active day', number(summary.avg_per_active_day)],
+        ]) as [string, string][],
         ['Current streak', summary.current_streak + ' days'], ['Longest streak', summary.longest_streak + ' days'],
         ...(['7d', '30d', '90d', 'all'] as const).map((key): [string, string] => [
           key === 'all' ? 'All-time success' : key.slice(0, -1) + '-day success', percent(summary.success_rates[key]),
         ]),
       ]} />
     </section>}</DataState>
-    <DataState result={days}>{({ points }) => <Plot title="Daily counts and 7-day moving average" bars="Count" line="7-day average"
-      data={points.map(point => ({ label: point.date, Count: point.count, '7-day average': point.moving_avg }))}
-      headings={['Date', 'Count', '7-day average']} rows={points.map(point => [dayLabel(point.date), point.count, number(point.moving_avg)])} />}</DataState>
-    <DataState result={weeks}>{({ buckets }) => <Plot title="Average per day by week" line="Daily average" average={summaries.data?.avg_per_day}
-      data={buckets.map(bucket => ({ label: bucket.label, 'Daily average': bucket.avg_per_day }))}
-      headings={['Week', 'Completed days', 'Daily average']} rows={buckets.map(bucket => [bucket.label, bucket.days_counted, number(bucket.avg_per_day)])} />}</DataState>
+    {!once && <CountCharts base={base} query={query} revision={revision} average={summaries.data?.avg_per_day} />}
   </>
 }
 
 type StatsProps = { base: string; query: string; revision: number }
 
-function Patterns({ base, query, revision }: StatsProps) {
+function Patterns({ base, query, revision, once }: StatsProps & { once: boolean }) {
   const [bucket, setBucket] = useState('60m')
   const hours = useData<Hours>(base + '/by-hour?' + query + '&bucket=' + bucket, revision)
-  const weekdaysData = useData<{ days: { weekday: number; avg: number | null; days_counted: number }[] }>(base + '/by-weekday?' + query, revision)
+  const weekdaysData = useData<{ days: { weekday: number; total: number; avg: number | null; days_counted: number }[] }>(base + '/by-weekday?' + query, revision)
+  const weekdayMetric = once ? 'Days logged' : 'Daily average'
   const grid = useData<{ matrix: number[][] }>(base + '/hour-weekday?' + query, revision)
   return <>
     <div className="insight-controls"><label>Time buckets <select value={bucket} onChange={event => setBucket(event.target.value)}>
@@ -102,9 +111,9 @@ function Patterns({ base, query, revision }: StatsProps) {
         <Values headings={['Day part', 'Count', 'Share']} rows={data.day_parts.map(part => [part.name, part.count, percent(part.share)])} />
       </section>
     </>}</DataState>
-    <DataState result={weekdaysData}>{({ days }) => <Plot title="Average by weekday" bars="Daily average"
-      data={days.some(day => day.days_counted) ? days.map(day => ({ label: weekdays[day.weekday], 'Daily average': day.avg })) : []}
-      headings={['Weekday', 'Completed days', 'Daily average']} rows={days.map(day => [weekdays[day.weekday], day.days_counted, number(day.avg)])} />}</DataState>
+    <DataState result={weekdaysData}>{({ days }) => <Plot title={once ? 'Check-ins by weekday' : 'Average by weekday'} bars={weekdayMetric}
+      data={days.some(day => day.days_counted) ? days.map(day => ({ label: weekdays[day.weekday], [weekdayMetric]: once ? day.total : day.avg })) : []}
+      headings={['Weekday', 'Completed days', weekdayMetric]} rows={days.map(day => [weekdays[day.weekday], day.days_counted, once ? day.total : number(day.avg)])} />}</DataState>
     <DataState result={grid}>{({ matrix }) => <section className="insight-section">
       <h2>Hour × weekday</h2>
       {!matrix.some(row => row.some(Boolean)) ? <p className="empty">No entries in this range.</p> : <>
@@ -124,6 +133,8 @@ function Patterns({ base, query, revision }: StatsProps) {
 }
 
 function Trends({ base, query, revision, habit }: StatsProps & { habit: Habit }) {
+  const once = habit.mode === 'once'
+  const totalLabel = once ? 'Days logged' : 'Total'
   const [group, setGroup] = useState('weekly')
   const [period, setPeriod] = useState('week')
   const totals = useData<Buckets>(base + '/' + group + '?' + query, revision)
@@ -132,10 +143,10 @@ function Trends({ base, query, revision, habit }: StatsProps & { habit: Habit })
     <div className="insight-controls"><label>Group totals <select value={group} onChange={event => setGroup(event.target.value)}>
       <option value="weekly">By week</option><option value="monthly">By month</option><option value="yearly">By year</option>
     </select></label></div>
-    <DataState result={totals}>{({ buckets }) => <Plot title="Totals by period" bars="Total"
-      data={buckets.map(item => ({ label: item.label, Total: item.total }))}
-      headings={['Period', 'Total', 'Average per day', 'Success rate']}
-      rows={buckets.map(item => [item.label, item.total, number(item.avg_per_day), percent(item.success_rate)])} />}</DataState>
+    <DataState result={totals}>{({ buckets }) => <Plot title={once ? 'Days logged by period' : 'Totals by period'} bars={totalLabel}
+      data={buckets.map(item => ({ label: item.label, [totalLabel]: item.total }))}
+      headings={['Period', totalLabel, ...(once ? [] : ['Average per day']), 'Success rate']}
+      rows={buckets.map(item => [item.label, item.total, ...(once ? [] : [number(item.avg_per_day)]), percent(item.success_rate)])} />}</DataState>
     <section className="insight-section"><h2>Period comparison</h2>
       <p className="chart-note">Compares the same elapsed part of this and the previous period, including today, independent of the selected range.</p>
       <div className="insight-controls"><label>Compare <select value={period} onChange={event => setPeriod(event.target.value)}>
@@ -172,9 +183,9 @@ export function HabitInsights({ habit, dashboard, params, revision, onChange }: 
       next.set('tab', tab.toLowerCase())
       window.location.hash = route + '?' + next
     }} />}
-    {tab === 'Overview' && <Overview {...stats} />}
+    {tab === 'Overview' && <Overview {...stats} once={habit.mode === 'once'} />}
     {tab === 'Calendar' && <Calendar {...stats} habit={habit} dashboard={dashboard} allYears={params.get('range') === 'all' && !params.has('from') && !params.has('to')} onChange={onChange} />}
-    {tab === 'Patterns' && <Patterns {...stats} />}
+    {tab === 'Patterns' && <Patterns {...stats} once={habit.mode === 'once'} />}
     {tab === 'Trends' && <Trends {...stats} habit={habit} />}
     {tab === 'Log' && <EntryLog habit={habit} today={dashboard.date} zone={dashboard.timezone} revision={revision} onChange={onChange} />}
   </div>

@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { EntryLog } from './EntryLog'
 import { DataState } from './InsightControls'
-import { dayLabel, heatLevel, useData, weekdays } from './insightData'
+import { checkInLabel, dayLabel, heatLevel, useData, weekdays } from './insightData'
 import type { Habit } from './api'
 
 export type DailyPoint = { date: string; count: number; moving_avg: number | null }
@@ -14,9 +14,9 @@ const monthAt = (month: string, offset: number) => {
 }
 const monthLabel = (month: string) => new Date(month + '-01T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long', year: 'numeric' })
 
-function Heatmap({ points, weekOffset, selected, today, target, positive, onSelect }: {
+function Heatmap({ points, weekOffset, selected, today, target, positive, once, onSelect }: {
   points: DailyPoint[]; weekOffset: number; selected: string; today: string; target: number
-  positive: boolean; onSelect: (day: string) => void
+  once: boolean; positive: boolean; onSelect: (day: string) => void
 }) {
   const first = Date.parse(points[0].date)
   const offset = (new Date(first).getUTCDay() + 7 - weekOffset) % 7
@@ -44,7 +44,7 @@ function Heatmap({ points, weekOffset, selected, today, target, positive, onSele
         const y = 20 + (index + offset) % 7 * step
         const hit = positive ? point.count >= target : point.count <= target
         const newMonth = index === 0 || (point.date.endsWith('-01') && column >= 2)
-        const label = dayLabel(point.date) + ': ' + point.count + (hit ? ', target met' : ', target missed') + (point.date === today ? ', today' : '')
+        const label = dayLabel(point.date) + ': ' + (once ? checkInLabel(point.count) : point.count) + (hit ? ', target met' : ', target missed') + (point.date === today ? ', today' : '')
         return <g key={point.date}>
           {newMonth && <text x={x} y="12">{monthLabel(point.date.slice(0, 7)).split(' ')[0].slice(0, 3)}</text>}
           <rect className="heat-cell" role="button" aria-label={label} aria-pressed={selected === point.date}
@@ -63,6 +63,7 @@ export function HabitCalendar({ habit, today, zone, points, end, allYears, weekS
   habit: Habit; today: string; zone: string; points: DailyPoint[]; end: string; allYears: boolean
   weekStart: string; revision: number; onChange: () => Promise<unknown>
 }) {
+  const once = habit.mode === 'once'
   const [mode, setMode] = useState('heatmap')
   const [selected, setSelected] = useState('')
   const [month, setMonth] = useState(end.slice(0, 7))
@@ -89,9 +90,9 @@ export function HabitCalendar({ habit, today, zone, points, end, allYears, weekS
         {[...years].reverse().map(([year, days]) => <div key={year}>
           {year && <h3>{year}</h3>}
           <Heatmap points={days} weekOffset={weekOffset} selected={selected} today={today} target={habit.effective_target ?? (habit.polarity === 'positive' ? 1 : 0)}
-            positive={habit.polarity === 'positive'} onSelect={day => { setSelected(day); setMonth(day.slice(0, 7)) }} />
+            once={once} positive={habit.polarity === 'positive'} onSelect={day => { setSelected(day); setMonth(day.slice(0, 7)) }} />
         </div>)}
-        <div className="heat-legend" aria-label="Count scale">{['0', '1', '2', '3', '4+'].map((label, index) => <span key={label}><i style={{ background: 'var(--stamp-' + index + ')' }} />{label}</span>)} <span>Dashed outline: target missed</span></div>
+        <div className="heat-legend" aria-label={once ? "Check-in status" : "Count scale"}>{(once ? [checkInLabel(0), checkInLabel(1)] : ['0', '1', '2', '3', '4+']).map((label, index) => <span key={label}><i style={{ background: 'var(--stamp-' + index + ')' }} />{label}</span>)} <span>Dashed outline: target missed</span></div>
       </>}
     </section> : <section className="insight-section">
       <div className="section-heading"><h2>{monthLabel(month)}</h2></div>
@@ -106,9 +107,9 @@ export function HabitCalendar({ habit, today, zone, points, end, allYears, weekS
         {Array.from({ length: monthDays }, (_, index) => {
           const day = dateAt(start + index * dayMs)
           const count = counts.get(day)
-          return <button key={day} disabled={day > today} aria-label={dayLabel(day) + (count === undefined ? '' : ': ' + count)}
+          return <button key={day} disabled={day > today} aria-label={dayLabel(day) + (count === undefined ? '' : ': ' + (once ? checkInLabel(count) : count))}
             aria-pressed={selected === day} aria-current={day === today ? 'date' : undefined} onClick={() => setSelected(day)}>
-            {index + 1}{count !== undefined && <small>{count}</small>}
+            {index + 1}{count !== undefined && <small>{once ? (count ? '✓' : '–') : count}</small>}
           </button>
         })}
       </div>}

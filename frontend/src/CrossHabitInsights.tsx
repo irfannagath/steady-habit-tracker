@@ -23,8 +23,8 @@ export function CrossHabitInsights({ params, dashboard, habits, revision }: {
       <DataState result={result}>{data => !data.habits.length ? <p className="empty">No habits yet. <a href="#new-habit">Create a habit</a> to see its stats here.</p> :
         <ul className="ledger overview-ledger">{data.habits.map(item => <li key={item.habit.id}>
           <h3><a href={'#habits/' + item.habit.id + '?' + query}>{item.habit.name}</a>{item.habit.archived_at && <small>Archived</small>}</h3>
-          <dl><div><dt>Total</dt><dd>{number(item.total)}</dd></div>
-            <div><dt>Daily average</dt><dd>{number(item.avg_per_day)}</dd></div>
+          <dl><div><dt>{item.habit.mode === 'once' ? 'Days logged' : 'Total'}</dt><dd>{number(item.total)}</dd></div>
+            {item.habit.mode === 'multiple' && <div><dt>Daily average</dt><dd>{number(item.avg_per_day)}</dd></div>}
             <div><dt>Success rate</dt><dd>{percent(item.success_rate)}</dd></div>
             <div><dt>Current streak</dt><dd>{item.current_streak} days</dd></div>
           </dl>
