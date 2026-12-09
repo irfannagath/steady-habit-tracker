@@ -1,11 +1,10 @@
 ﻿import { useEffect, useState } from 'react'
 import { api, type Habit } from './api'
 
-import { checkInLabel } from './insightData'
+import { checkInLabel, heatLevel, weekdays } from './insightData'
 
 type Day = { date: string; count: number }
 type EntryPage = { items: { local_date: string; quantity: number }[]; total: number }
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const dateLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 function daysEnding(date: string): Day[] {
@@ -84,19 +83,26 @@ export function Activity({ habits, date, revision }: { habits: Habit[]; date: st
                 <span aria-hidden="true">{weekdays[(new Date(day.date).getUTCDay() + 6) % 7].slice(0, 1)}</span>
               </li>)}
             </ol></>}
-            <div className="calendar-heading"><h3>Calendar</h3><span>{dateLabel.format(new Date(days[0].date))} – {dateLabel.format(new Date(date))}</span></div>
-            <div className="calendar">
-              {weekdays.map(day => <span className="day-name" key={day} aria-hidden="true">{day.slice(0, 1)}</span>)}
-              {Array.from({ length: start }, (_, index) => <span key={index} aria-hidden="true" />)}
-              {days.map(day => <button type="button" className="day" key={day.date} data-level={Math.min(day.count, 4)}
-                aria-current={day.date === date ? 'date' : undefined} aria-pressed={day.date === (inspection ?? date)}
-                aria-label={dateLabel.format(new Date(day.date)) + ', ' + dayStatus(day.count)}
-                onClick={() => setInspection(day.date)}><span aria-hidden="true">{new Date(day.date).getUTCDate()}</span></button>)}
-            </div>
-            <div className="calendar-footer">
-              <span aria-live="polite">{inspected && dateLabel.format(new Date(inspected.date)) + ' · ' + dayStatus(inspected.count)}</span>
-              {once ? <span className="legend"><i data-level={0} /> Unlogged <i data-level={1} /> Logged</span> : <span className="legend" aria-label="Color scale: zero to four or more logged">0 {[0, 1, 2, 3, 4].map(level => <i key={level} data-level={level} />)} 4+</span>}
-            </div>
+            <section className="activity-calendar" aria-labelledby="activity-calendar-title" data-polarity={habit?.polarity}>
+              <div className="calendar-heading">
+                <h3 id="activity-calendar-title">Calendar</h3>
+                <span>{dateLabel.formatRange(new Date(days[0].date), new Date(date))}</span>
+              </div>
+              <div className="calendar">
+                {weekdays.map(day => <span className="day-name" key={day} aria-hidden="true">{day}</span>)}
+                {Array.from({ length: start }, (_, index) => <span key={index} aria-hidden="true" />)}
+                {days.map(day => <button type="button" className="day" key={day.date} data-stamp={heatLevel(day.count)}
+                  aria-current={day.date === date ? 'date' : undefined} aria-pressed={day.date === (inspection ?? date)}
+                  aria-label={dateLabel.format(new Date(day.date)) + ', ' + dayStatus(day.count)}
+                  onClick={() => setInspection(day.date)}><span className="calendar-date" aria-hidden="true">{new Date(day.date).getUTCDate()}</span></button>)}
+              </div>
+              <div className="activity-calendar-status" role="status">
+                {inspected && <><strong>{inspected.date === date && 'Today · '}{dateLabel.format(new Date(inspected.date))}</strong><span>{dayStatus(inspected.count)}</span></>}
+              </div>
+              <div className="heat-legend activity-calendar-key" role="group" aria-label={once ? 'Check-in status' : 'Entries logged per day'}>
+                {(once ? [checkInLabel(0), checkInLabel(1)] : ['0', '1', '2', '3', '4+']).map((label, index) => <span key={label}><i data-stamp={index} />{label}</span>)}
+              </div>
+            </section>
           </>}
         </div>
       </>}

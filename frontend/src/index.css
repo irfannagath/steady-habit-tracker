@@ -38,7 +38,6 @@
   --heat-2: #e8b374;
   --heat-3: #ce824a;
   --heat-4: #a14c26;
-  --heat-on: #fffaf0;
   color: var(--ink);
   background: var(--canvas);
 }
@@ -64,7 +63,6 @@
   --heat-2: #73462f;
   --heat-3: #995b34;
   --heat-4: #efad6d;
-  --heat-on: #312215;
 }
 
 * { box-sizing: border-box; }

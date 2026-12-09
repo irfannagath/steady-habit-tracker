@@ -13,6 +13,13 @@ const monthAt = (month: string, offset: number) => {
   return date.toISOString().slice(0, 7)
 }
 const monthLabel = (month: string) => new Date(month + '-01T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long', year: 'numeric' })
+const shortMonth = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', month: 'short' })
+const calendarRange = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', dateStyle: 'medium' })
+
+function dayOutcome(count: number, target: number, positive: boolean) {
+  if (positive) return count >= target ? 'Goal met' : 'Below goal'
+  return count <= target ? 'Within limit' : 'Over limit'
+}
 
 function Heatmap({ points, weekOffset, selected, today, target, positive, once, onSelect }: {
   points: DailyPoint[]; weekOffset: number; selected: string; today: string; target: number
@@ -20,7 +27,11 @@ function Heatmap({ points, weekOffset, selected, today, target, positive, once, 
 }) {
   const first = Date.parse(points[0].date)
   const offset = (new Date(first).getUTCDay() + 7 - weekOffset) % 7
-  const step = 16
+  const columns = Math.ceil((points.length + offset) / 7)
+  const step = columns <= 6 ? 34 : columns <= 15 ? 24 : 19
+  const size = step - 5
+  const width = 40 + columns * step
+  const height = 24 + 7 * step
   const [focus, setFocus] = useState(0)
   const labels = [...weekdays.slice(weekOffset === 0 ? 6 : 0), ...weekdays.slice(0, weekOffset === 0 ? 6 : 0)]
   function move(event: KeyboardEvent<SVGRectElement>, index: number) {
@@ -35,24 +46,27 @@ function Heatmap({ points, weekOffset, selected, today, target, positive, once, 
     }
   }
 
-  return <div className="chart-scroll">
-    <svg role="group" aria-label="Calendar activity; use arrow keys to move and Enter to select" width={44 + Math.ceil((points.length + offset) / 7) * step} height="136">
-      {labels.map((label, index) => <text key={label} x="0" y={31 + index * step}>{label}</text>)}
+  return <div className="chart-scroll calendar-scroll">
+    <svg className="calendar-heatmap" role="group" aria-label="Calendar activity. Use arrow keys to move and Enter to select."
+      data-compact={columns <= 6} viewBox={`0 0 ${width} ${height}`} style={{ width: columns <= 6 ? width * 1.25 : width }}>
+      {labels.map((label, index) => <text key={label} x="0" y={22 + (index + .5) * step} dominantBaseline="middle">{label}</text>)}
       {points.map((point, index) => {
         const column = Math.floor((index + offset) / 7)
         const x = 40 + column * step
-        const y = 20 + (index + offset) % 7 * step
+        const y = 24 + (index + offset) % 7 * step
         const hit = positive ? point.count >= target : point.count <= target
-        const newMonth = index === 0 || (point.date.endsWith('-01') && column >= 2)
-        const label = dayLabel(point.date) + ': ' + (once ? checkInLabel(point.count) : point.count) + (hit ? ', target met' : ', target missed') + (point.date === today ? ', today' : '')
+        const newMonth = index === 0 || (point.date.endsWith('-01') && column * step >= 40)
+        const label = `${dayLabel(point.date)}, ${once ? checkInLabel(point.count) : `${point.count} logged`}, ${dayOutcome(point.count, target, positive)}${point.date === today ? ', today' : ''}`
         return <g key={point.date}>
-          {newMonth && <text x={x} y="12">{monthLabel(point.date.slice(0, 7)).split(' ')[0].slice(0, 3)}</text>}
+          {newMonth && <text className="heat-month" x={x} y="13">{shortMonth.format(new Date(point.date))}</text>}
           <rect className="heat-cell" role="button" aria-label={label} aria-pressed={selected === point.date}
-            data-day={index} tabIndex={focus === index ? 0 : -1} x={x} y={y} width="13" height="13" rx="2"
-            fill={'var(--stamp-' + heatLevel(point.count) + ')'} data-missed={!hit} data-today={point.date === today}
+            data-day={index} tabIndex={focus === index ? 0 : -1} x={x} y={y} width={size} height={size} rx="4"
+            fill={'var(--stamp-' + heatLevel(point.count) + ')'} data-missed={!hit}
+            aria-current={point.date === today ? 'date' : undefined}
             onFocus={() => setFocus(index)} onClick={() => onSelect(point.date)} onKeyDown={event => move(event, index)}>
             <title>{label}</title>
           </rect>
+          {point.date === today && <circle className="heat-today" cx={x + size / 2} cy={y + size / 2} r="2.5" aria-hidden="true" />}
         </g>
       })}
     </svg>
@@ -64,6 +78,8 @@ export function HabitCalendar({ habit, today, zone, points, end, allYears, weekS
   weekStart: string; revision: number; onChange: () => Promise<unknown>
 }) {
   const once = habit.mode === 'once'
+  const positive = habit.polarity === 'positive'
+  const target = habit.effective_target ?? (positive ? 1 : 0)
   const [mode, setMode] = useState('heatmap')
   const [selected, setSelected] = useState('')
   const [month, setMonth] = useState(end.slice(0, 7))
@@ -78,44 +94,70 @@ export function HabitCalendar({ habit, today, zone, points, end, allYears, weekS
   const start = Date.parse(month + '-01')
   const gap = (new Date(start).getUTCDay() + 7 - weekOffset) % 7
   const monthDays = (Date.parse(monthAt(month, 1) + '-01') - start) / dayMs
+  const trackedDay = points.find(point => point.date === selected)
+  const multipleYears = allYears && years.size > 1
 
-  return <div className="calendar-insight" data-polarity={habit.polarity}>
-    <div className="insight-controls" role="group" aria-label="Calendar view">
-      <button aria-pressed={mode === 'heatmap'} onClick={() => setMode('heatmap')}>Heatmap</button>
-      <button aria-pressed={mode === 'month'} onClick={() => setMode('month')}>Month grid</button>
-    </div>
-    {mode === 'heatmap' ? <section className="insight-section">
-      <h2>Calendar activity</h2>
-      {points.length === 0 ? <p className="empty">No tracked days in this range.</p> : <>
-        {[...years].reverse().map(([year, days]) => <div key={year}>
-          {year && <h3>{year}</h3>}
-          <Heatmap points={days} weekOffset={weekOffset} selected={selected} today={today} target={habit.effective_target ?? (habit.polarity === 'positive' ? 1 : 0)}
-            once={once} positive={habit.polarity === 'positive'} onSelect={day => { setSelected(day); setMonth(day.slice(0, 7)) }} />
-        </div>)}
-        <div className="heat-legend" aria-label={once ? "Check-in status" : "Count scale"}>{(once ? [checkInLabel(0), checkInLabel(1)] : ['0', '1', '2', '3', '4+']).map((label, index) => <span key={label}><i style={{ background: 'var(--stamp-' + index + ')' }} />{label}</span>)} <span>Dashed outline: target missed</span></div>
-      </>}
-    </section> : <section className="insight-section">
-      <div className="section-heading"><h2>{monthLabel(month)}</h2></div>
-      <div className="insight-controls">
-        <button disabled={month <= '0001-01'} onClick={() => setMonth(monthAt(month, -1))}>Previous month</button>
-        <button disabled={month >= today.slice(0, 7)} onClick={() => setMonth(monthAt(month, 1))}>Next month</button>
+  return <div className="calendar-insight">
+    <section className="calendar-sheet" aria-labelledby="habit-calendar-title" data-view={mode} data-short={!allYears && points.length <= 35}>
+      <div className="calendar-toolbar">
+        <div>
+          <h2 id="habit-calendar-title">Calendar</h2>
+          <p>{positive ? 'Daily goal' : 'Daily limit'}: {target}</p>
+        </div>
+        <div className="calendar-switch" role="group" aria-label="Calendar view">
+          <button type="button" aria-pressed={mode === 'heatmap'} onClick={() => setMode('heatmap')}>Heatmap</button>
+          <button type="button" aria-pressed={mode === 'month'} onClick={() => setMode('month')}>Month grid</button>
+        </div>
       </div>
-      <MonthDays habitId={habit.id} month={month} today={today} revision={revision}>
-      {counts => <div className="edit-month">
-        {Array.from({ length: 7 }, (_, index) => <span key={index}>{weekdays[(index + (weekOffset ? 0 : 6)) % 7]}</span>)}
-        {Array.from({ length: gap }, (_, index) => <span key={'gap' + index} />)}
-        {Array.from({ length: monthDays }, (_, index) => {
-          const day = dateAt(start + index * dayMs)
-          const count = counts.get(day)
-          return <button key={day} disabled={day > today} aria-label={dayLabel(day) + (count === undefined ? '' : ': ' + (once ? checkInLabel(count) : count))}
-            aria-pressed={selected === day} aria-current={day === today ? 'date' : undefined} onClick={() => setSelected(day)}>
-            {index + 1}{count !== undefined && <small>{once ? (count ? '✓' : '–') : count}</small>}
-          </button>
-        })}
+      {mode === 'heatmap' ? points.length === 0 ? <p className="empty">No tracked days in this range.</p> : <>
+        {[...years].reverse().map(([year, days]) => <div className="heat-period" key={year}>
+          {year && <h3>{year}</h3>}
+          {!multipleYears && <p className="calendar-range">{calendarRange.formatRange(new Date(days[0].date), new Date(days[days.length - 1].date))}</p>}
+          <Heatmap points={days} weekOffset={weekOffset} selected={selected} today={today} target={target}
+            once={once} positive={positive} onSelect={day => { setSelected(day); setMonth(day.slice(0, 7)) }} />
+        </div>)}
+        <div className="heat-legend calendar-key" role="group" aria-label={once ? 'Check-in status' : 'Entries logged per day'}>
+          {(once ? [checkInLabel(0), checkInLabel(1)] : ['0', '1', '2', '3', '4+']).map((label, index) => <span key={label}><i data-stamp={index} />{label}</span>)}
+          <span className="calendar-key-missed"><i />{positive ? 'Below goal' : 'Over limit'}</span>
+          <span className="calendar-key-today"><i />Today</span>
+        </div>
+      </> : <div className="month-sheet">
+        <div className="month-header">
+          <h3 aria-live="polite">{monthLabel(month)}</h3>
+          <div className="month-navigation">
+            <button type="button" className="icon-button" aria-label="Previous month" title="Previous month" disabled={month <= '0001-01'} onClick={() => setMonth(monthAt(month, -1))}>
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m12 5-5 5 5 5" /></svg>
+            </button>
+            <button type="button" className="icon-button" aria-label="Next month" title="Next month" disabled={month >= today.slice(0, 7)} onClick={() => setMonth(monthAt(month, 1))}>
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m8 5 5 5-5 5" /></svg>
+            </button>
+          </div>
+        </div>
+        <MonthDays habitId={habit.id} month={month} today={today} revision={revision}>
+          {counts => <div className="edit-month">
+            {Array.from({ length: 7 }, (_, index) => <span className="day-name" key={index} aria-hidden="true">{weekdays[(index + (weekOffset ? 0 : 6)) % 7]}</span>)}
+            {Array.from({ length: gap }, (_, index) => <span key={'gap' + index} aria-hidden="true" />)}
+            {Array.from({ length: monthDays }, (_, index) => {
+              const day = dateAt(start + index * dayMs)
+              const count = counts.get(day)
+              const label = count === undefined ? dayLabel(day) : `${dayLabel(day)}, ${once ? checkInLabel(count) : `${count} logged`}, ${dayOutcome(count, target, positive)}`
+              return <button type="button" key={day} disabled={day > today} aria-label={label}
+                aria-pressed={selected === day} aria-current={day === today ? 'date' : undefined} onClick={() => setSelected(day)}>
+                <span className="calendar-date">{index + 1}</span>
+                {count !== undefined && <small className="month-count" data-stamp={heatLevel(count)} aria-hidden="true">
+                  {once ? <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={count ? 'm4 8 2.5 2.5 5-5' : 'M5 8h6'} /></svg> : count}
+                </small>}
+              </button>
+            })}
+          </div>}
+        </MonthDays>
       </div>}
-      </MonthDays>
-    </section>}
-    {selected && <EntryLog key={selected} habit={habit} day={selected} today={today} zone={zone} revision={revision} onChange={onChange} />}
+      <p className="calendar-status" role="status">
+        {selected ? <><strong>{dayLabel(selected)}</strong>{trackedDay && <> · {once ? checkInLabel(trackedDay.count) : `${trackedDay.count} logged`} · {dayOutcome(trackedDay.count, target, positive)}</>}</> :
+          (mode === 'month' || points.length > 0) && 'Select a day to view or edit its entries.'}
+      </p>
+    </section>
+    {selected && <div className="calendar-entries"><EntryLog key={selected} habit={habit} day={selected} today={today} zone={zone} revision={revision} onChange={onChange} /></div>}
   </div>
 }
 
