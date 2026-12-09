@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import signal
 import subprocess
@@ -33,6 +34,11 @@ def _stop(proc: subprocess.Popen[bytes]) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lan", action="store_true", help="Allow access from devices on your network")
+    args = parser.parse_args()
+    web_host = "0.0.0.0" if args.lan else "127.0.0.1"
+
     api = _spawn(
         [
             "uv",
@@ -49,7 +55,7 @@ def main() -> int:
     )
     try:
         web = _spawn(
-            ["npm.cmd" if os.name == "nt" else "npm", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5173"],
+            ["npm.cmd" if os.name == "nt" else "npm", "run", "dev", "--", "--host", web_host, "--port", "5173"],
             ROOT / "frontend",
         )
     except OSError:

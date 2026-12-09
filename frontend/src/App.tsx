@@ -137,6 +137,8 @@ export default function App() {
 
   const detail = habits.find(habit => String(habit.id) === detailId)
   const cards = dashboard?.habits ?? []
+  const buildCards = cards.filter(card => card.habit.polarity === 'positive')
+  const goalsMet = buildCards.filter(card => card.success).length
   const activeCount = habits.filter(habit => !habit.archived_at).length
   const archivedCount = habits.length - activeCount
 
@@ -189,14 +191,17 @@ export default function App() {
           <div className="workspace">
             <section className="daily" aria-labelledby="daily-title">
               <div className="section-heading"><h2 id="daily-title">Daily check-in</h2>
-                {cards.length > 0 && <span>{cards.filter(card => card.success).length} of {cards.length} on track</span>}
+                {buildCards.length > 0 && <span>{goalsMet} of {buildCards.length} build {buildCards.length === 1 ? 'goal' : 'goals'} met</span>}
               </div>
               {!dashboard ? <p className="empty" role="status">{error ? 'Your habits are unavailable.' : 'Loading your habits…'}</p> :
                 cards.length === 0 ? <div className="empty"><p>No active habits yet.</p><a href="#habits">Add or restore a habit</a></div> :
                 <ul className="ledger">{cards.map(card => (
                   <li className="habit-row" key={card.habit.id}>
                     <span className="habit-mark" data-polarity={card.habit.polarity}><Icon name={card.habit.polarity === 'positive' ? 'build' : 'reduce'} /></span>
-                    <div className="habit-copy"><h3><a href={'#habits/' + card.habit.id}>{card.habit.name}</a></h3><p>{card.habit.polarity === 'positive' ? 'Goal' : 'Limit'} {card.target} · {card.current_streak}-day streak</p></div>
+                    <div className="habit-copy">
+                      <h3><a href={'#habits/' + card.habit.id}>{card.habit.name}</a></h3>
+                      <p>{card.habit.polarity === 'positive' ? `Goal ${card.target}` : `Limit ${card.target} · ${card.success ? 'Within limit' : 'Over limit'}`} · {card.current_streak}-day streak</p>
+                    </div>
                     {card.habit.mode === 'multiple' && <div className="habit-count"><strong>{card.today_count}</strong><span>today</span></div>}
                     <button type="button" className="log" disabled={pending}
                       aria-pressed={card.habit.mode === 'once' ? card.today_count > 0 : undefined}

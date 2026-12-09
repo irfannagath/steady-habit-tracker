@@ -30,5 +30,6 @@ Small choices made while building (phases 0–5):
 - Period comparison (Trends tab) lines up the previous week or month to the same number of elapsed days and includes today on both sides. Days before `tracking_start` are dropped.
 - Habit reorder in the UI is up/down buttons. The colorblind palette and the light/dark theme live in `localStorage` until the Phase 6 settings page exists.
 - Weekday numbers in the API are Monday = 0 through Sunday = 6. Monday week-start buckets are labelled as ISO weeks; Sunday week-start buckets are labelled by their Sunday date.
+- Insight reads wait one microtask so React Strict Mode can discard its first effect before it sends a request. Changing a tab or range still cancels in-flight reads that the view no longer needs.
 
 Phase 6 keeps theme (including system mode) and the colorblind palette in browser storage; timezone and week start stay in SQLite. JSON import restores into an empty database in one transaction and retains stored local dates and minutes. CSV is an entry ledger for spreadsheets, not an import format. Insights includes archived habits and omits the generated sentences reserved for Phase 7.

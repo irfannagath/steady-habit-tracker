@@ -23,6 +23,18 @@ npm run dev
 
 Run this command from the project root after installing the dependencies above. On PowerShell, use `npm.cmd run dev` if script execution is disabled. The API listens on [http://127.0.0.1:8000](http://127.0.0.1:8000) and Vite on [http://127.0.0.1:5173](http://127.0.0.1:5173). The dev server proxies `/api` to the API. Press Ctrl+C to stop both servers.
 
+### Use Steady on your phone
+
+Connect your phone and computer to the same trusted Wi-Fi network. If the dev servers are already running, stop them with Ctrl+C. From the project root, run:
+
+```powershell
+npm.cmd run dev -- --lan
+```
+
+On your phone, open the `Network` URL printed by Vite. On Windows, `ipconfig` shows the IPv4 address under the Wi-Fi adapter. For example, if the address is `192.168.1.105`, open `http://192.168.1.105:5173`. Keep the computer awake and the servers running. Both browsers use the same SQLite data on the computer.
+
+If the page times out, check that both devices are on the same Wi-Fi and that Windows Firewall allows Node.js on private networks. Anyone who can reach the site can edit your habits, so use this mode only on a trusted network.
+
 ## Habit insights
 
 Open a habit from Today or Habits to see Overview, Calendar, Patterns, Trends, and Log. Use the date range control to share or bookmark a view. In the calendar, select a day to add, edit, or delete entries. The Insights page summarizes active and archived habits across a shared range.

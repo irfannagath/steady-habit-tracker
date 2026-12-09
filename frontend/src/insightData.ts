@@ -6,7 +6,10 @@ export function useData<T>(path: string, revision = 0) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    api<T>(path, { signal: controller.signal }).then(data => {
+    // Let Strict Mode clean up its first effect before starting a request.
+    void Promise.resolve().then(async () => {
+      if (controller.signal.aborted) return
+      const data = await api<T>(path, { signal: controller.signal })
       if (!controller.signal.aborted) setResult({ path, data })
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ path, error: error.message })
