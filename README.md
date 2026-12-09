@@ -37,7 +37,7 @@ If the page times out, check that both devices are on the same Wi-Fi and that Wi
 
 ## Habit insights
 
-Open a habit from Today or Habits to see Overview, Calendar, Patterns, Trends, and Log. Use the date range control to share or bookmark a view. In the calendar, select a day to add, edit, or delete entries. The Insights page summarizes active and archived habits across a shared range.
+Open a habit from Today or Habits to see Overview, Calendar, Patterns, Trends, and Log. Use the date range control to share or bookmark a view. In the calendar, select a day to add, edit, or delete entries. The Insights page compares active and archived habits using target-success bars, weekly or monthly trends, and a grid of up to 30 completed dates in the selected range. Focus or tap a trend bar to see its exact dates and success rate.
 
 ## Demo data
 

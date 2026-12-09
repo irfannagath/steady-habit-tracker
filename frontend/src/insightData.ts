@@ -40,6 +40,16 @@ export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 export const checkInLabel = (count: number) => count > 0 ? 'Logged' : 'Unlogged'
 
+export function meetsTarget(count: number, target: number, positive: boolean) {
+  return positive ? count >= target : count <= target
+}
+
+export function dayOutcome(count: number, target: number, positive: boolean) {
+  const met = meetsTarget(count, target, positive)
+  if (positive) return met ? 'Goal met' : 'Below goal'
+  return met ? 'Within limit' : 'Over limit'
+}
+
 export function heatLevel(count: number) {
   return Math.min(4, count)
 }

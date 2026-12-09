@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { EntryLog } from './EntryLog'
 import { DataState } from './InsightControls'
-import { checkInLabel, dayLabel, heatLevel, useData, weekdays } from './insightData'
+import { checkInLabel, dayLabel, dayOutcome, heatLevel, meetsTarget, useData, weekdays } from './insightData'
 import type { Habit } from './api'
 
 export type DailyPoint = { date: string; count: number; moving_avg: number | null }
@@ -15,11 +15,6 @@ const monthAt = (month: string, offset: number) => {
 const monthLabel = (month: string) => new Date(month + '-01T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long', year: 'numeric' })
 const shortMonth = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', month: 'short' })
 const calendarRange = new Intl.DateTimeFormat(undefined, { timeZone: 'UTC', dateStyle: 'medium' })
-
-function dayOutcome(count: number, target: number, positive: boolean) {
-  if (positive) return count >= target ? 'Goal met' : 'Below goal'
-  return count <= target ? 'Within limit' : 'Over limit'
-}
 
 function Heatmap({ points, weekOffset, selected, today, target, positive, once, onSelect }: {
   points: DailyPoint[]; weekOffset: number; selected: string; today: string; target: number
@@ -54,7 +49,7 @@ function Heatmap({ points, weekOffset, selected, today, target, positive, once, 
         const column = Math.floor((index + offset) / 7)
         const x = 40 + column * step
         const y = 24 + (index + offset) % 7 * step
-        const hit = positive ? point.count >= target : point.count <= target
+        const hit = meetsTarget(point.count, target, positive)
         const newMonth = index === 0 || (point.date.endsWith('-01') && column * step >= 40)
         const label = `${dayLabel(point.date)}, ${once ? checkInLabel(point.count) : `${point.count} logged`}, ${dayOutcome(point.count, target, positive)}${point.date === today ? ', today' : ''}`
         return <g key={point.date}>
